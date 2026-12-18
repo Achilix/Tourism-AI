@@ -3,6 +3,16 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+RoutingAlgorithm = Literal[
+    "dijkstra",
+    "astar",
+    "bidirectional_dijkstra",
+    "bellman_ford",
+    "bfs",
+    "greedy_best_first",
+]
+
+
 class Coordinate(BaseModel):
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
@@ -16,8 +26,4 @@ class ItineraryRequest(BaseModel):
     interests: dict[str, float] = Field(default_factory=dict)
     limit: int = Field(default=12, ge=1, le=100)
     transport_mode: Literal["walking", "car", "taxi", "public_transit"] = "walking"
-    routing_algorithm: Literal[
-        "dijkstra",
-        "astar",
-        "bidirectional_dijkstra",
-    ] = "dijkstra"
+    routing_algorithm: RoutingAlgorithm = "dijkstra"

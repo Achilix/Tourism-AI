@@ -1,13 +1,18 @@
 import math
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
 
 import networkx as nx
 import osmnx as ox
 
+from backend.schemas.itinerary import RoutingAlgorithm
+from backend.services.routing_algorithms import (
+    bellman_ford_path,
+    bfs_path,
+    greedy_best_first_path,
+)
 
-RoutingAlgorithm = Literal["dijkstra", "astar", "bidirectional_dijkstra"]
+
 MAX_SNAP_DISTANCE_M = 600.0
 MAX_DRIVE_SNAP_DISTANCE_M = 800.0
 SNAP_WARNING_DISTANCE_M = 75.0
@@ -201,6 +206,12 @@ def _route_between(
                 heuristic=heuristic,
                 weight="travel_time",
             )
+        elif routing_algorithm == "bellman_ford":
+            route = bellman_ford_path(graph, origin, destination)
+        elif routing_algorithm == "bfs":
+            route = bfs_path(graph, origin, destination)
+        elif routing_algorithm == "greedy_best_first":
+            route = greedy_best_first_path(graph, origin, destination)
         else:
             raise ValueError(f"Unsupported routing algorithm: {routing_algorithm}")
     except (nx.NetworkXNoPath, nx.NodeNotFound) as exc:
@@ -377,6 +388,17 @@ def _apply_route(
     routing_algorithm: RoutingAlgorithm,
 ) -> dict:
     stops = itinerary["stops"]
+    warnings = itinerary.setdefault("warnings", [])
+    if routing_algorithm == "bfs":
+        warnings.append(
+            "BFS minimizes road-graph segments, not travel time. "
+            "The resulting itinerary may take longer than a weighted shortest path."
+        )
+    elif routing_algorithm == "greedy_best_first":
+        warnings.append(
+            "Greedy Best-First Search uses straight-line distance to guide the search. "
+            "It does not guarantee the fastest or shortest mapped route."
+        )
     if not stops:
         itinerary["route_geojson"] = None
         itinerary["routing_provider"] = provider
@@ -397,7 +419,6 @@ def _apply_route(
         stops.pop()
         removed_stops += 1
 
-    warnings = itinerary.setdefault("warnings", [])
     if removed_stops:
         warnings.append(
             f"Removed {removed_stops} stop(s) because mapped routes "

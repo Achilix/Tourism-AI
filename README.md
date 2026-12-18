@@ -64,14 +64,22 @@ their order using the saved walking-time matrix. The final mapped route is
 calculated on the applicable network and stops can be removed if the mapped
 route no longer fits the requested time.
 
-Visitors can choose among three shortest-path algorithms:
+The API accepts six route-search algorithms (the new choices must also be
+added to the frontend selector):
 
 - **Dijkstra** — weighted shortest-path baseline.
 - **A\*** — uses a distance-based heuristic to guide the search.
 - **Bidirectional Dijkstra** — searches from both ends of a route leg.
 
-All three use the same travel-time weights; they are alternative ways to search
-for a route, not different attraction recommenders.
+- **Bellman-Ford** (`bellman_ford`) — queue-based relaxation of the road travel times; an exact weighted baseline for nonnegative road times, potentially slower than Dijkstra.
+- **Breadth-First Search (BFS)** (`bfs`) — minimizes the number of road-graph segments, not travel time.
+- **Greedy Best-First Search** (`greedy_best_first`) — expands the geographically closest frontier node; it does not guarantee the fastest or shortest mapped route.
+
+These are route-search alternatives, not different attraction recommenders.
+Each returned route uses the same method for calculating its actual estimated
+travel time and distance. BFS and Greedy Best-First Search include warnings
+about their limitations; a quicker search is not necessarily a quicker trip.
+All six retain the itinerary time-budget check.
 
 ## Transport modes and project boundaries
 
